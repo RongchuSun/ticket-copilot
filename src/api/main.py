@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, Header, HTTPException
 
 from data.generate import generate
-from src.agent.graph import TicketAgent
+from src.agent.factory import create_agent
 from src.agent.verified_reply import VerifiedReplyAgent
 from src.db import connect, initialize
 from src.models import ReviewInput, SupplementInput, TicketInput
@@ -61,9 +61,7 @@ async def lifespan(app):
     )
     try:
         async with ToolGateway() as gateway:
-            enabled = os.getenv('COPILOT_VERIFIED_REPLY', '0') == '1'
-            agent_type = VerifiedReplyAgent if enabled else TicketAgent
-            app.state.agent = agent_type(retrieval, gateway)
+            app.state.agent = create_agent(retrieval, gateway)
             app.state.gateway = gateway
             yield
     finally:
@@ -88,6 +86,7 @@ async def health():
         raise HTTPException(503, 'A required database, MCP or retrieval dependency is unavailable.') from None
     return {'status': 'ok', 'synthetic_data': True, 'provider': app.state.agent.llm.provider,
             'verified_reply': isinstance(app.state.agent, VerifiedReplyAgent),
+            'agent_class': type(app.state.agent).__name__,
             'corpus_sha256': app.state.agent.retriever.corpus_hash,
             'retrieval_backend': app.state.agent.retriever.backend,
             'index_reused': app.state.agent.retriever.index_reused,

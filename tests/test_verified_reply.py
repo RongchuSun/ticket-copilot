@@ -87,5 +87,7 @@ def test_api_opt_in(monkeypatch):
     for flag in ('0', '1'):
         monkeypatch.setenv('COPILOT_VERIFIED_REPLY', flag)
         with TestClient(app) as client:
-            assert client.get('/health').json()['verified_reply'] == (flag == '1')
+            health = client.get('/health').json()
+            assert health['verified_reply'] == (flag == '1')
+            assert health['agent_class'] == ('VerifiedReplyAgent' if flag == '1' else 'TicketAgent')
             assert isinstance(app.state.agent, VerifiedReplyAgent) == (flag == '1')

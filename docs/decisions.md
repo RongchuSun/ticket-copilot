@@ -76,4 +76,6 @@ API 启动时设置 COPILOT_VERIFIED_REPLY=1 开启，默认关闭。/health 的
 仅缺备件号时可直接核验对应手册条款。retrieval_status.skipped_for 标记提前退出。
 仅对符合条件的已核验查询使用固定模板，保留引用检查和人工审核，零库存转人工。
 retrieval_status.reply_strategy 为 verified_template 时未调用生成和生成内容核验。
-模型调用完成不等同于生成完成。独立 eval.runner 仍使用基线 Agent。
+模型调用完成不等同于生成完成。API 和 eval.runner 共用 src.agent.factory.create_agent。
+仅 D 模式在 COPILOT_VERIFIED_REPLY=1 时启用 VerifiedReplyAgent。默认及其他模式使用 TicketAgent。
+只检索的实验不创建 Agent。历史报告缺少 agent_class 时，对比表显示 unrecorded。

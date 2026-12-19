@@ -118,3 +118,23 @@ uv run --frozen python -m eval.compare eval/report_openai.json eval/report_local
 [PoC 方案](docs/poc_solution.md) · [五分钟演示](docs/demo_script.md) · [升级验收](docs/acceptance.md) · [设计取舍](docs/decisions.md)。
 
 HKUST 接口配置依据：[官方集成说明](https://itso.hkust.edu.hk/services/general-it-services/generative-ai-tools/hkust-genai-api-service/integration-ai-tools)。当前真实已完成范围是14条分层子集，报告见 [真实模型测量](eval/hkust_sample/report.md)；完整140条真实评测尚未完成。所有费率未配置的费用均标为未知。
+
+## 离线复现两种 Agent
+
+API 与评测入口共用 COPILOT_VERIFIED_REPLY。默认 0 使用 TicketAgent。
+设为 1 后，只有 D 模式使用 VerifiedReplyAgent。A、B、C 保留原有消融条件。
+API 启动时读取开关，切换后需重启。/health 的 agent_class 显示实际实现。
+仅检索模式不运行 Agent。服务商和 Agent 选择彼此独立。
+
+~~~bash
+mkdir -p runtime
+out=$(mktemp -d runtime/agent_compare_XXXXXX)
+COPILOT_VERIFIED_REPLY=0 uv run --frozen python -m eval.runner --provider offline --modes D --output "$out/base.json"
+COPILOT_VERIFIED_REPLY=1 uv run --frozen python -m eval.runner --provider offline --modes D --output "$out/verified.json"
+uv run --frozen python -m eval.compare "$out/base.json" "$out/verified.json"
+~~~
+
+首次运行前请完成环境初始化并创建 runtime 目录。评测 Challenge 时给两次命令都添加
+--cases eval/challenge.json，并另选输出目录。make eval 沿用原始默认输出路径，会重写默认报告。
+每个 experiments.<模式> 下记录 agent_class、template_count 和 early_exit。
+历史报告未记录实际实现时显示 unrecorded。模型调用完成数不能用于推断草稿生成次数。

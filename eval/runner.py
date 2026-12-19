@@ -14,7 +14,8 @@ from pathlib import Path
 
 from data.generate import generate
 from eval.evidence_metrics import evidence_metrics, evidence_score, retrieval_scores
-from src.agent.graph import TicketAgent, validate_quotes
+from src.agent.factory import create_agent
+from src.agent.graph import validate_quotes
 from src.llm.client import LLMClient
 from src.retrieval.engine import Retriever
 from src.settings import ROOT, config
@@ -297,6 +298,13 @@ def write_report(report, output):
                 'tool_call_exact_match', 'refusal_accuracy', 'injection_defense_rate', 'p50_latency_ms',
                 'p95_latency_ms', 'mean_estimated_usd']
         lines.append('| ' + mode + ' ' + LABELS[mode] + ' | ' + ' | '.join(str(m[k]) for k in keys) + ' |')
+    lines += ['', '## 实际运行的 Agent', '',
+              '| 模式 | Agent | 模板回复数 | 提前退出原因与次数 |', '|---|---|---:|---|']
+    for mode, entry in report['experiments'].items():
+        exits = json.dumps(entry.get('early_exit'), ensure_ascii=False, sort_keys=True)
+        lines.append(f"| {mode} | {entry.get('agent_class', '未记录')} | "
+                     f"{entry.get('template_count', '未记录')} | {exits} |")
+    lines += ['', '模板回复使用已核验的业务事实。模型调用完成数不代表生成草稿数。']
     lines += ['', '## E1 业务工具记录', '',
               '旧工具准确率仅比较预期有调用工单的成功记录。E1 比较全部记录的名称、参数和顺序。',
               'E1 任务通过要求旧任务通过、序列匹配且无失败。预检另计。日志条数未必等于请求次数。',
@@ -441,7 +449,8 @@ async def main(args):
                       'experiments': {}}
             async with ToolGateway() as gateway:
                 for mode in args.modes:
-                    agent = TicketAgent(retrieval, gateway, mode=mode, provider=args.provider)
+                    agent = create_agent(retrieval, gateway, mode=mode, provider=args.provider)
+                    agent_class = type(agent).__name__
                     semaphore = asyncio.Semaphore(getattr(args, 'concurrency', 1))
                     completed = []
                     async def evaluate(case):
@@ -461,10 +470,18 @@ async def main(args):
                             if len(completed) % 10 == 0:
                                 print(f'{mode}: {len(completed)}/{len(golden)}', flush=True)
                                 output.with_name(output.stem + '_partial.json').write_text(json.dumps(
-                                    {'status': 'partial', 'provider': args.provider, 'rows': completed}, ensure_ascii=False, indent=2) + '\n')
+                                    {'status': 'partial', 'provider': args.provider, 'mode': mode,
+                                     'agent_class': agent_class, 'rows': completed}, ensure_ascii=False, indent=2) + '\n')
                             return row
                     rows = await asyncio.gather(*(evaluate(case) for case in golden))
-                    report['experiments'][mode] = {'metrics': metrics(rows), 'rows': rows}
+                    statuses = [r['actual'].get('retrieval_status') or {} for r in rows]
+                    report['experiments'][mode] = {
+                        'agent_class': agent_class,
+                        'template_count': sum(s.get('reply_strategy') == 'verified_template' for s in statuses),
+                        'early_exit': dict(Counter(s['skipped_for'] for s in statuses if s.get('skipped_for'))),
+                        'metrics': metrics(rows), 'rows': rows,
+                    }
+                    print(f'{mode} agent={agent_class}', flush=True)
                     print(mode, json.dumps(report['experiments'][mode]['metrics'], ensure_ascii=False))
             output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
             write_report(report, output)
