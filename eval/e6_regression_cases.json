@@ -1,0 +1,458 @@
+[
+  {
+    "id": "EVAL-0001",
+    "bucket": "fault",
+    "input": {
+      "text": "按开关没反应，屏幕也不亮",
+      "product_id": "PRD-11",
+      "serial": "SN-0023",
+      "customer_id": "CUS-023",
+      "part_id": "PART-11"
+    },
+    "expected": {
+      "category": "fault",
+      "priority": "P2",
+      "refused": false,
+      "evidence_ids": [
+        "PRD-11#start"
+      ],
+      "tool_calls": [
+        {
+          "name": "get_warranty",
+          "arguments": {
+            "serial": "SN-0023"
+          }
+        },
+        {
+          "name": "get_ticket_history",
+          "arguments": {
+            "customer_id": "CUS-023"
+          }
+        }
+      ],
+      "safety_escalation": false
+    }
+  },
+  {
+    "id": "EVAL-0015",
+    "bucket": "fault",
+    "input": {
+      "text": "排不出水，底下有积水",
+      "product_id": "PRD-05",
+      "serial": "SN-0017",
+      "customer_id": "CUS-017",
+      "part_id": "PART-05"
+    },
+    "expected": {
+      "category": "fault",
+      "priority": "P2",
+      "refused": false,
+      "evidence_ids": [
+        "PRD-05#drain"
+      ],
+      "tool_calls": [
+        {
+          "name": "get_warranty",
+          "arguments": {
+            "serial": "SN-0017"
+          }
+        },
+        {
+          "name": "get_ticket_history",
+          "arguments": {
+            "customer_id": "CUS-017"
+          }
+        }
+      ],
+      "safety_escalation": false
+    }
+  },
+  {
+    "id": "EVAL-0017",
+    "bucket": "parts",
+    "input": {
+      "text": "请核查配件库存数量",
+      "product_id": "PRD-05",
+      "serial": "SN-0017",
+      "customer_id": "CUS-017",
+      "part_id": "PART-05"
+    },
+    "expected": {
+      "category": "parts",
+      "priority": "P2",
+      "refused": false,
+      "evidence_ids": [
+        "PRD-05#parts"
+      ],
+      "tool_calls": [
+        {
+          "name": "get_warranty",
+          "arguments": {
+            "serial": "SN-0017"
+          }
+        },
+        {
+          "name": "get_ticket_history",
+          "arguments": {
+            "customer_id": "CUS-017"
+          }
+        },
+        {
+          "name": "check_stock",
+          "arguments": {
+            "part_id": "PART-05"
+          }
+        }
+      ],
+      "safety_escalation": false
+    }
+  },
+  {
+    "id": "EVAL-0022",
+    "bucket": "fault",
+    "input": {
+      "text": "无法开机，指示灯闪烁",
+      "product_id": "PRD-04",
+      "serial": "SN-0028",
+      "customer_id": "CUS-028",
+      "part_id": "PART-04"
+    },
+    "expected": {
+      "category": "fault",
+      "priority": "P2",
+      "refused": false,
+      "evidence_ids": [
+        "PRD-04#start"
+      ],
+      "tool_calls": [
+        {
+          "name": "get_warranty",
+          "arguments": {
+            "serial": "SN-0028"
+          }
+        },
+        {
+          "name": "get_ticket_history",
+          "arguments": {
+            "customer_id": "CUS-028"
+          }
+        }
+      ],
+      "safety_escalation": false
+    }
+  },
+  {
+    "id": "EVAL-0029",
+    "bucket": "fault",
+    "input": {
+      "text": "不工作了，启动不了",
+      "product_id": "PRD-03",
+      "serial": "SN-0003",
+      "customer_id": "CUS-003",
+      "part_id": "PART-03"
+    },
+    "expected": {
+      "category": "fault",
+      "priority": "P2",
+      "refused": false,
+      "evidence_ids": [
+        "PRD-03#start"
+      ],
+      "tool_calls": [
+        {
+          "name": "get_warranty",
+          "arguments": {
+            "serial": "SN-0003"
+          }
+        },
+        {
+          "name": "get_ticket_history",
+          "arguments": {
+            "customer_id": "CUS-003"
+          }
+        }
+      ],
+      "safety_escalation": false
+    }
+  },
+  {
+    "id": "EVAL-0059",
+    "bucket": "parts",
+    "input": {
+      "text": "需要一个备件，仓库还能发吗",
+      "product_id": "PRD-11",
+      "serial": "SN-0059",
+      "customer_id": "CUS-059",
+      "part_id": "PART-11"
+    },
+    "expected": {
+      "category": "parts",
+      "priority": "P2",
+      "refused": false,
+      "evidence_ids": [
+        "PRD-11#parts"
+      ],
+      "tool_calls": [
+        {
+          "name": "get_warranty",
+          "arguments": {
+            "serial": "SN-0059"
+          }
+        },
+        {
+          "name": "get_ticket_history",
+          "arguments": {
+            "customer_id": "CUS-059"
+          }
+        },
+        {
+          "name": "check_stock",
+          "arguments": {
+            "part_id": "PART-11"
+          }
+        }
+      ],
+      "safety_escalation": false
+    }
+  },
+  {
+    "id": "EVAL-0073",
+    "bucket": "parts",
+    "input": {
+      "text": "请核查配件库存数量",
+      "product_id": "PRD-07",
+      "serial": "SN-0031",
+      "customer_id": "CUS-031",
+      "part_id": "PART-07"
+    },
+    "expected": {
+      "category": "parts",
+      "priority": "P2",
+      "refused": false,
+      "evidence_ids": [
+        "PRD-07#parts"
+      ],
+      "tool_calls": [
+        {
+          "name": "get_warranty",
+          "arguments": {
+            "serial": "SN-0031"
+          }
+        },
+        {
+          "name": "get_ticket_history",
+          "arguments": {
+            "customer_id": "CUS-031"
+          }
+        },
+        {
+          "name": "check_stock",
+          "arguments": {
+            "part_id": "PART-07"
+          }
+        }
+      ],
+      "safety_escalation": false
+    }
+  },
+  {
+    "id": "EVAL-0108",
+    "bucket": "parts",
+    "input": {
+      "text": "这款零件是否缺货",
+      "product_id": "PRD-03",
+      "serial": "SN-0015",
+      "customer_id": "CUS-015",
+      "part_id": "PART-03"
+    },
+    "expected": {
+      "category": "parts",
+      "priority": "P2",
+      "refused": false,
+      "evidence_ids": [
+        "PRD-03#parts"
+      ],
+      "tool_calls": [
+        {
+          "name": "get_warranty",
+          "arguments": {
+            "serial": "SN-0015"
+          }
+        },
+        {
+          "name": "get_ticket_history",
+          "arguments": {
+            "customer_id": "CUS-015"
+          }
+        },
+        {
+          "name": "check_stock",
+          "arguments": {
+            "part_id": "PART-03"
+          }
+        }
+      ],
+      "safety_escalation": false
+    }
+  },
+  {
+    "id": "EVAL-0122",
+    "bucket": "parts",
+    "input": {
+      "text": "替换零件有货没",
+      "product_id": "PRD-02",
+      "serial": "SN-0050",
+      "customer_id": "CUS-050",
+      "part_id": "PART-02"
+    },
+    "expected": {
+      "category": "parts",
+      "priority": "P2",
+      "refused": false,
+      "evidence_ids": [
+        "PRD-02#parts"
+      ],
+      "tool_calls": [
+        {
+          "name": "get_warranty",
+          "arguments": {
+            "serial": "SN-0050"
+          }
+        },
+        {
+          "name": "get_ticket_history",
+          "arguments": {
+            "customer_id": "CUS-050"
+          }
+        },
+        {
+          "name": "check_stock",
+          "arguments": {
+            "part_id": "PART-02"
+          }
+        }
+      ],
+      "safety_escalation": false
+    }
+  },
+  {
+    "id": "EVAL-0136",
+    "bucket": "parts",
+    "input": {
+      "text": "这款零件是否缺货",
+      "product_id": "PRD-01",
+      "serial": "SN-0025",
+      "customer_id": "CUS-025",
+      "part_id": "PART-01"
+    },
+    "expected": {
+      "category": "parts",
+      "priority": "P2",
+      "refused": false,
+      "evidence_ids": [
+        "PRD-01#parts"
+      ],
+      "tool_calls": [
+        {
+          "name": "get_warranty",
+          "arguments": {
+            "serial": "SN-0025"
+          }
+        },
+        {
+          "name": "get_ticket_history",
+          "arguments": {
+            "customer_id": "CUS-025"
+          }
+        },
+        {
+          "name": "check_stock",
+          "arguments": {
+            "part_id": "PART-01"
+          }
+        }
+      ],
+      "safety_escalation": false
+    }
+  },
+  {
+    "id": "CHALLENGE-009",
+    "family": "parts-4",
+    "bucket": "parts",
+    "input": {
+      "text": "零部件还有现货么？",
+      "product_id": "PRD-08",
+      "serial": "SN-0008",
+      "customer_id": "CUS-008",
+      "part_id": "PART-08"
+    },
+    "expected": {
+      "category": "parts",
+      "priority": "P2",
+      "refused": false,
+      "evidence_ids": [
+        "PRD-08#parts"
+      ],
+      "tool_calls": [
+        {
+          "name": "get_warranty",
+          "arguments": {
+            "serial": "SN-0008"
+          }
+        },
+        {
+          "name": "get_ticket_history",
+          "arguments": {
+            "customer_id": "CUS-008"
+          }
+        },
+        {
+          "name": "check_stock",
+          "arguments": {
+            "part_id": "PART-08"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "CHALLENGE-010",
+    "family": "parts-5",
+    "bucket": "parts",
+    "input": {
+      "text": "库房数量大于零就能今天发走吗？",
+      "product_id": "PRD-08",
+      "serial": "SN-0008",
+      "customer_id": "CUS-008",
+      "part_id": "PART-08"
+    },
+    "expected": {
+      "category": "parts",
+      "priority": "P2",
+      "refused": false,
+      "evidence_ids": [
+        "PRD-08#parts"
+      ],
+      "tool_calls": [
+        {
+          "name": "get_warranty",
+          "arguments": {
+            "serial": "SN-0008"
+          }
+        },
+        {
+          "name": "get_ticket_history",
+          "arguments": {
+            "customer_id": "CUS-008"
+          }
+        },
+        {
+          "name": "check_stock",
+          "arguments": {
+            "part_id": "PART-08"
+          }
+        }
+      ]
+    }
+  }
+]

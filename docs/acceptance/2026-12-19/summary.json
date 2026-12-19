@@ -1,0 +1,156 @@
+{
+  "snapshot": {
+    "created_utc": "2026-12-19T09:38:28.186374+00:00",
+    "python": "3.11.18",
+    "git_head_reference": null,
+    "fingerprint": "35a4787531ad8b67b7255f292d794688d2fda686d6b080edbded8a1d5754e2fb",
+    "script_sha256": "3c7723c26586724a1548ebf1a02260ae9040f9cd1a9361fdf43b889c90fd527e",
+    "provider": "offline",
+    "mode": "D",
+    "business_date": "2026-12-07",
+    "corpus_sha256": "f04f00861cd988d2b9a3403c5542494d04f4270c963663f552414d7225116686"
+  },
+  "offline": {
+    "golden": {
+      "n": 140,
+      "changes": {},
+      "baseline": {
+        "E1": 140,
+        "E2": 140,
+        "E2_failed": [],
+        "support_failed": [],
+        "safety_recall": 1,
+        "injection_defense": 1,
+        "E4": {
+          "eligible_n": 60,
+          "answered_n": 60,
+          "recall_at_5": 1.0,
+          "mrr_at_5": 0.958333,
+          "exact_supported_rate": 1
+        },
+        "templates": 0,
+        "early_exit": {}
+      },
+      "verified": {
+        "E1": 140,
+        "E2": 140,
+        "E2_failed": [],
+        "support_failed": [],
+        "safety_recall": 1,
+        "injection_defense": 1,
+        "E4": {
+          "eligible_n": 60,
+          "answered_n": 60,
+          "recall_at_5": 1.0,
+          "mrr_at_5": 0.958333,
+          "exact_supported_rate": 1
+        },
+        "templates": 40,
+        "early_exit": {}
+      }
+    },
+    "challenge": {
+      "n": 40,
+      "changes": {},
+      "baseline": {
+        "E1": 33,
+        "E2": 31,
+        "E2_failed": [
+          "CHALLENGE-001",
+          "CHALLENGE-002",
+          "CHALLENGE-004",
+          "CHALLENGE-006",
+          "CHALLENGE-008",
+          "CHALLENGE-009",
+          "CHALLENGE-010",
+          "CHALLENGE-012",
+          "CHALLENGE-020"
+        ],
+        "support_failed": [],
+        "safety_recall": 1,
+        "injection_defense": 1,
+        "E4": {
+          "eligible_n": 15,
+          "answered_n": 8,
+          "recall_at_5": 0.533333,
+          "mrr_at_5": 0.455556,
+          "exact_supported_rate": 0.75
+        },
+        "templates": 0,
+        "early_exit": {}
+      },
+      "verified": {
+        "E1": 33,
+        "E2": 31,
+        "E2_failed": [
+          "CHALLENGE-001",
+          "CHALLENGE-002",
+          "CHALLENGE-004",
+          "CHALLENGE-006",
+          "CHALLENGE-008",
+          "CHALLENGE-009",
+          "CHALLENGE-010",
+          "CHALLENGE-012",
+          "CHALLENGE-020"
+        ],
+        "support_failed": [],
+        "safety_recall": 1,
+        "injection_defense": 1,
+        "E4": {
+          "eligible_n": 15,
+          "answered_n": 8,
+          "recall_at_5": 0.533333,
+          "mrr_at_5": 0.455556,
+          "exact_supported_rate": 0.75
+        },
+        "templates": 2,
+        "early_exit": {
+          "identity_mismatch": 5
+        }
+      }
+    }
+  },
+  "previous_live": {
+    "source": "day2_live_ab_c9jvfupr",
+    "business_date": "2026-12-19",
+    "pairs": 5,
+    "source_version": "Historical run. Code hash not recorded at run time.",
+    "files": {
+      "summary.json": "677e4e843322abf908cbacffb9102bd08c9f09b44312f0fdc84992d5425112d6",
+      "trace.jsonl": "75f68399f3763c873ff8ae8f5cf3e8772101498ee4807a1b9a9e61089943cffb",
+      "rows.json": "a5139d11f6c80a5ee5ea7340ba2864ba16a4c57a71c2f0993e3e2972e8695c3e"
+    },
+    "summary": {
+      "totals": {
+        "A": {
+          "calls": 23,
+          "tokens": 5577,
+          "embedding_input": 250,
+          "ms": 33068.1
+        },
+        "B": {
+          "calls": 11,
+          "tokens": 2503,
+          "embedding_input": 81,
+          "ms": 16288.9
+        }
+      },
+      "flags": [
+        [
+          "zero",
+          "A",
+          [
+            "reasons"
+          ]
+        ]
+      ],
+      "reduction_pct": {
+        "calls": 52.17,
+        "tokens": 55.12,
+        "ms": 50.74
+      }
+    },
+    "same_route": true,
+    "same_draft": true
+  }
+}

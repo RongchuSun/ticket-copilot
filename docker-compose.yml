@@ -1,0 +1,67 @@
+x-app: &app
+  build: .
+  env_file:
+    - path: .env
+      required: false
+  volumes:
+    - app-data:/app/runtime
+  environment: &environment
+    BUSINESS_DB: /app/runtime/business.db
+    TRACE_PATH: /app/runtime/traces.jsonl
+    QDRANT_URL: http://qdrant:6333
+    MCP_TRANSPORT: http
+    MCP_URL: http://mcp:8001/mcp
+    LOCAL_BASE_URL: http://host.docker.internal:11434/v1
+  extra_hosts:
+    - 'host.docker.internal:host-gateway'
+services:
+  init:
+    <<: *app
+    command: python -m data.generate
+  qdrant:
+    image: qdrant/qdrant:v1.16.2
+    volumes:
+      - vectors:/qdrant/storage
+  mcp:
+    <<: *app
+    environment:
+      <<: *environment
+      HKUST_API_KEY: ''
+      LOCAL_API_KEY: ''
+      OPENAI_API_KEY: ''
+      REVIEW_API_KEY: ''
+    command: python -m src.tools.server
+    depends_on:
+      init: {condition: service_completed_successfully}
+    healthcheck:
+      test: ['CMD', 'python', '-c', 'import socket; socket.create_connection(("127.0.0.1",8001),2).close()']
+      interval: 5s
+      retries: 20
+  api:
+    <<: *app
+    ports: ['127.0.0.1:8000:8000']
+    depends_on:
+      init: {condition: service_completed_successfully}
+      mcp: {condition: service_healthy}
+      qdrant: {condition: service_started}
+    healthcheck:
+      test: ['CMD', 'python', '-c', 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/health", timeout=3)']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+  ui:
+    <<: *app
+    environment:
+      <<: *environment
+      API_URL: http://api:8000
+      HKUST_API_KEY: ''
+      OPENAI_API_KEY: ''
+      LOCAL_API_KEY: ''
+    command: streamlit run src/ui/app.py --server.address 0.0.0.0 --server.port 8501
+    ports: ['127.0.0.1:8501:8501']
+    depends_on:
+      api: {condition: service_healthy}
+volumes:
+  app-data:
+  vectors:

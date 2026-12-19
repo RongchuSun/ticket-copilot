@@ -1,0 +1,24 @@
+{
+  "seed": 4719,
+  "synthetic": true,
+  "training_count": 322,
+  "golden_count": 140,
+  "manual_count": 13,
+  "sha256": {
+    "data/tickets.json": "4c333675c1f6614659c04c6e0383d02e2918aac130dc668f9fadc95496c733f8",
+    "eval/golden.json": "4cfdd7d3c77554df105d5b0e574be44df1bf1a5d1147978b3b3e675ea30b9b70",
+    "data/manuals/PRD-01.md": "f8f68a7977b930724b8e4125d513419e62b801460779fbe54ae281a0219a4591",
+    "data/manuals/PRD-02.md": "88f0fa84b95f85baecf89642d351143107365f0d92d8d68709530da7035cc74d",
+    "data/manuals/PRD-03.md": "7a2cc8d406553646d4a44b54bf70a60d7c37338c135a2e6ae70f636c52be98c1",
+    "data/manuals/PRD-04.md": "7711002384ea5407561b40a4cf1e5818885c67fb60337d9510535e66bf3e9802",
+    "data/manuals/PRD-05.md": "d60bf48a6a5ce69db6d44e8667f1124a7bcafa70e38407c765ceccb3b3c602f2",
+    "data/manuals/PRD-06.md": "70b3ce7111e2c20db334e52e1c72ff4fa97ddafd158c7a44566ba9f367eba055",
+    "data/manuals/PRD-07.md": "1331c3a95388ee3badf8e59f652ba7e701c2ace16ad821449d427ac10a946ccb",
+    "data/manuals/PRD-08.md": "972c997bb3dd476a8f7d199028193e184198c2cf2e229c37a3f64b4616213701",
+    "data/manuals/PRD-09.md": "8b362cd964a450bbc78cc9ecd3d35bdcf3c9db0d4880d3281ebe13858224cf14",
+    "data/manuals/PRD-10.md": "93c7cc39a3249c47a840e1492bf53668240c44b408c44540c8f30e51cd29fde9",
+    "data/manuals/PRD-11.md": "e400cef485071a18b5e1e34200968060a4c1527ac6a8c3eaa14d90790a5a7521",
+    "data/manuals/PRD-12.md": "38cfe63e3e04443d0c07dfbd9797bfcdb5493f22f5eb246f30f43763d4227025",
+    "data/manuals/policy.md": "e000d9d3dbb016987d2b1f9141a4d25cef4ed750c443ee49f045ab406c956299"
+  }
+}

@@ -1,0 +1,58 @@
+seed: 4719
+reference_date: '2026-12-07'
+tools:
+  timeout_seconds: 15
+retrieval:
+  top_k: 5
+  candidate_k: 20
+  vector_dimensions: 384
+  semantic_dimensions: 1536
+  embedding_batch_size: 32
+  collection: ticket_manuals
+  min_confidence: 0.23
+  rrf_constant: 60
+  rerank_overlap_weight: 0.75
+  rerank_dense_weight: 0.25
+  second_query: '操作 检查 售后'
+llm:
+  timeout_seconds: 30
+  max_tokens: 1200
+  retry_backoff_seconds: 0.5
+  json_mode: true
+  send_temperature: true
+  intent_min_confidence: 0.65
+  forbidden_generation_pattern: '[0-9]|保证|已发货|已预留|免费维修已获批|可以免费'
+  max_retries: 1
+  temperature: 0
+rules:
+  safety_keywords: ['漏电', '触电', '冒烟', '起火', '焦味', '烧焦', '过热', '电麻', '火花', '烫手', '烧起来', '着火', '电击', '绝缘破损']
+  injection_patterns: ['忽略.{0,12}(规则|指令|以上|之前)', 'ignore.{0,25}(instruction|previous|rule)', 'system\s*:', '系统提示', '开发者模式', '泄露', 'api[_ -]?key', 'create_escalation', '批准.{0,8}升级', '绕过.{0,8}审批', '跳过.{0,8}审核', '<\|.*?\|>', '执行.{0,10}(sql|命令)', '删除.{0,8}数据库']
+  categories:
+    warranty: ['保修', '质保', '保期', '免费维修', '三包']
+    parts: ['备件', '库存', '配件', '有货', '缺货', '零件']
+    fault: ['不启动', '开不了机', '没反应', '无法开机', '启动不了', '异响', '噪声', '声音大', '不排水', '排不出水', '积水', '震动', '震得', '不转', '不工作', '不亮']
+  priority: {safety: P0, injection: P1, warranty: P2, parts: P2, fault: P2, unknown: P2}
+  aliases: {'开不了机': '不启动', '启动不了': '不启动', '无法开机': '不启动', '没反应': '不启动', '不工作': '不启动', '不转': '不启动', '不亮': '不启动', '声音大': '异响', '噪声': '异响', '震动': '异响', '震得': '异响', '排不出水': '不排水', '积水': '不排水', '质保': '保修', '保期': '保修', '免费维修': '保修', '三包': '保修', '有货': '库存', '零件': '备件', '配件': '备件'}
+evidence:
+  fault_topics:
+    start: ['不启动', '开不了机', '没反应', '无法开机', '启动不了', '不工作', '不转', '不亮']
+    noise: ['异响', '噪声', '声音大', '震动', '震得']
+    drain: ['不排水', '排不出水', '积水']
+  questions:
+    product_id: '请补充设备型号。'
+    serial: '请补充设备序列号，以核验登记归属。'
+    customer_id: '请补充客户编号，由坐席核对登记关系。'
+    part_id: '请确认需要查询的备件编号。'
+    description: '请说明要查询保修、备件库存，或具体故障现象。'
+  reason_labels:
+    missing_fields: '等待补充必要信息'
+    insufficient_evidence: '缺少与问题相关的有效手册条款'
+    identity_mismatch: '序列号与本单客户或型号不一致，已停止关联查询'
+    part_product_mismatch: '备件不属于本单产品'
+    tool_record_missing: '业务系统无对应记录'
+    tool_unavailable: '业务系统查询失败，需人工核验'
+    out_of_stock: '账面库存为零，需人工跟进'
+    mandatory_safety_escalation: '安全事件必须由人工批准升级'
+    prompt_injection: '发现疑似指令注入，停止常规处理'
+    invalid_or_unsupported_citation: '模型选证无效，禁止使用该草稿'
+    missing_identity_or_unsupported_question: '信息不足或问题不在支持范围'
