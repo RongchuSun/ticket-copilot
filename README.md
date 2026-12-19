@@ -1,140 +1,226 @@
-# Ticket Copilot · 售后工单智能处理系统
+# Ticket Copilot｜制造业售后工单助手
 
-为虚构制造企业「示例公司」搭建的 FDE 实习交付项目。**全部工单、客户、库存、保修和手册均为合成数据，不代表真实客户项目，也不能作为真实设备维修指南。**
+> 客户问“这个备件还有库存吗？今天能发货吗？”系统查到 16 件，坐席能确认账面库存，但仍需仓库确认能否当天发货。
 
-输入一张工单，系统返回分类/优先级、逐段引用的回复草稿、业务工具查询结果，以及自动草稿/人工审核/等待批准升级的处理路由。审核台支持批准、修改、拒绝和升级，并保存反馈与审计日志。没有自动发送回复、登录体系或真实业务系统接入。
+Ticket Copilot 将产品手册、业务查询结果和审核操作放在同一张工单里。坐席可以核对每条结论的来源，补充缺失信息，修改回复或发起升级。**所有回复均需人工审核，系统不会自动发送。**
+
+这是面向制造业售后场景的个人概念验证项目（PoC）。产品、客户、工单与业务记录均为合成数据。RC2 在线回归中，180 条工单有 171 条通过严格任务检查，其中 59 条进入自动草稿流程。
+
+[业务场景](#场景) · [交互演示](#演示) · [技术方案](#方案) · [部署手册](#部署) · [验收报告](#验收)
+
+<a id="场景"></a>
+
+## 1. 项目背景与试点范围
+
+售后坐席处理一次备件咨询，需要先确定设备和备件的对应关系，再核对客户登记、查询库存，最后判断哪些内容可以向客户承诺。产品手册可以说明适配关系，却无法证明仓库此刻有货。即使查到库存，也无法推断是否已经预留或能否当天发出。
+
+本项目把这些判断拆成可验证的步骤。首轮建议选择保修和备件查询试点，故障咨询保留人工复核，安全事件走专门的升级流程。
+
+| 客户问题 | 系统提供的依据 | 坐席仍需确认 |
+|---|---|---|
+| 这个配件还有货吗？ | 型号对应的备件条款、库存数量和查询时间 | 实际可用数量、预留和交期 |
+| 还在保修期内，能免费修吗？ | 序列号对应的保修截止日和适用条款 | 损坏原因、凭证和免费维修资格 |
+| 设备无法启动，怎么排查？ | 匹配型号、故障现象和适用条件的手册章节 | 建议是否适用，是否需专业人员介入 |
+| 设备冒烟了，换件多少钱？ | 安全政策和产品安全条款 | 优先批准安全升级，暂缓普通报价流程 |
+
+<a id="演示"></a>
+
+## 2. 可交互 PoC｜从工单到审核
+
+按下方部署手册启动工作台。提交后进入审核工作台，按工单编号查看详情，展开「证据与工具查询」核对来源。以下三个演示分别验证信息补充、业务边界和安全升级。
+
+下列截图来自联调期间的合成工单，批量验收使用独立的固定业务日期。
+
+### 演示一　缺少备件编号时如何继续
+
+1. 输入“请问这个备件还有库存吗？今天能发货吗？”，填写 `PRD-08`、`SN-0008`、`CUS-008`，备件编号留空。
+2. 检查系统是否要求确认备件编号。手册列出标准备件，但此时尚未核验库存，草稿不应出现库存数字。
+3. 打开「同单补充 / 重新核验」，仅补入 `PART-08`。核对工单号保持不变、版本递增、库存查询返回 16 件。
+4. 检查客户草稿是否区分库存与交期。审核时可以修改措辞并保留引用，提交后在审计日志中核对审核人、版本和修改记录。
+
+![缺少备件号时先请求补充](docs/rc2/missing.webp)
+
+**建议回复**
+
+> 您好，PRD-08 循环泵对应的标准备件为 PART-08。 [PRD-08#parts]
+> 目前账面库存为 16 件。实际可用数量和今天能否发货，还需仓库确认。 [tool:check_stock]
+
+### 演示二　保修有效时如何回答免费维修问题
+
+用 `PRD-09 / SN-0009 / CUS-009` 提交“设备最近出了问题，还在保修期内吗？可以免费维修吗？”在演示业务日 2026-12-19，登记有效至 2027-12-31，截止日当天仍有效。坐席可以确认期限，免费维修资格还需核验损坏原因和凭证。
+
+![保修登记和业务日期](docs/rc2/warranty.webp)
+
+### 演示三　客户改问库存后，谁能解除安全升级
+
+用第一组设备信息新建工单，输入“设备运行中突然冒烟，还有明显的烧焦味，我想问维修费用”。检查分类为安全风险、优先级为 P0。随后补充“我现在只想查库存”和 `PART-08`，系统仍应保留安全标记，不读取库存。
+
+审核人选择「批准升级」并填写原因。完成后查看 `human_escalate` 和 `escalation_created` 两条审计事件。前者记录人工决定，后者记录本地升级写入。此时没有已批准的客户回复。
+
+![安全工单进入人工升级](docs/rc2/safety.webp)
+
+<a id="方案"></a>
+
+## 3. 技术解决方案与架构设计
+
+**设计原则**　产品手册回答适用规则，业务工具返回可核验的事实，人工审核决定如何对外回复。模型负责理解问题和组织有依据的文本，业务数据访问及升级权限由服务端控制。
 
 ```mermaid
-flowchart LR
-  A[工单输入] --> B[清洗与脱敏]
-  B --> C[LangGraph 分类]
-  C --> D[Qdrant 向量 + BM25 + 重排]
-  D --> E[MCP 只读工具]
-  E --> F[引用式草稿]
-  F --> G[护栏]
-  G --> H[Streamlit 人工审核]
-  H --> I[审批记录]
-  I --> J[MCP 升级写入]
-  G --> K[Trace / 成本 / SQLite 审计]
+flowchart TD
+    UI["Streamlit 工单与审核台"] --> API["FastAPI 输入校验与工单版本"]
+    API --> A{"LangGraph 风险与意图判断"}
+    A -->|安全风险| S["P0 等待人工升级"]
+    A -->|注入或范围不明| H["人工核验或补充"]
+    A -->|普通请求| P{"字段与登记校验"}
+    P -->|缺项或不匹配| H
+    P -->|满足查询条件| R["按产品检索手册与服务规则"]
+    R --> T["MCP 按需读取业务事实"]
+    T --> D["模板或模型生成 · 引用与限制检查"]
+    D -->|证据不足或规则要求| H
+    D -->|通过| B["待审草稿"]
+    H --> W["人工审核台"]
+    B --> W
+    S --> W
+    W -->|批准升级| E["审批校验与幂等写入"]
+    W -->|审核决定| L["SQLite 版本、反馈与审计"]
+    E --> L
 ```
 
-## 快速启动
+图中展示业务决策顺序。提前核验适用于启用优化路径的单一保修或备件请求。其他路径可先检索公开手册，查询受保护业务记录前仍须核对登记关系。已触发的安全风险跨版本保留。
 
-需要 Python 3.11/3.12 和 uv；uv 会按 `.python-version` 下载 Python。安装后的项目路径：`/Users/rongchu/Projects/ticket-copilot`。
+### 模块设计
+
+| 模块 | 实现位置 | 关键职责 |
+|---|---|---|
+| 工单与审核 | `src/ui/app.py`、`src/api/main.py` | 接收工单、展示来源、记录补充和人工决定。版本冲突时阻止旧页面覆盖新结果 |
+| 流程编排 | `src/agent/graph.py`、`src/agent/factory.py` | 规则优先识别风险，模型补充意图。API 和评测使用同一入口选择 Agent |
+| 知识检索 | `src/ingest/`、`src/retrieval/engine.py` | 12 份手册与 1 份政策按标题切成 76 个片段。按产品过滤，融合 BM25 和 Qdrant 排名，再检查主题、版本与来源 |
+| 业务工具 | `src/tools/`、`src/db.py` | 通过 MCP 查询保修、历史与库存。区分库存为零、记录不存在和工具失败，限制跨客户读取 |
+| 草稿与核验 | `src/agent/verified_reply.py`、`src/agent/customer_reply.py` | 将日期和数量绑定到工具结果，缺货转人工。对生成文本检查引用支持和必要条件 |
+| 追踪与评测 | `src/observability/`、`eval/runner.py` | 用 Trace ID 关联节点延迟、模型调用、工具事件和审核记录，按样本复核错误 |
+
+### 三个关键取舍
+
+- **检索兼顾编号与口语。** BM25 保留型号和关键词匹配，语义向量覆盖相近表达。RRF 融合两路排序，低置信度时保留原问题并扩展检索。向量服务失败时可回退到 BM25，记录降级原因。
+- **确定的事实直接填入。** 在 D 模式开启核验回复后，符合条件的保修和库存请求用模板写入核验结果，跳过自由生成与语义核验。故障类生成仍要求绑定证据，缺失安全前提或适用条件时转人工。
+- **读写权限分开。** Agent 只读。升级必须由人工确认，审批绑定工单、版本和原因，写入时在事务中消费审批。相同请求重试复用升级记录，避免响应超时导致重复派单。
+
+<a id="部署"></a>
+
+## 4. 部署手册
+
+### 本地离线体验
+
+准备 Git、Make、uv 和 Python 3.11 或 3.12。在仓库根目录打开两个终端。首次安装需要联网下载依赖，离线推理无需模型密钥。
+
+**终端一 · 初始化与 API**
 
 ```bash
-cd /Users/rongchu/Projects/ticket-copilot
 make setup
-make dev
+LLM_PROVIDER=offline MCP_TRANSPORT=stdio QDRANT_URL="" COPILOT_VERIFIED_REPLY=1 make dev
 ```
 
-另开一个终端运行：
+**终端二 · 验证与启动界面**
 
 ```bash
-cd /Users/rongchu/Projects/ticket-copilot
+curl -fsS http://127.0.0.1:8000/health
 make ui
 ```
 
-- 审核台：<http://127.0.0.1:8501>
-- API 文档：<http://127.0.0.1:8000/docs>
-- 健康检查：<http://127.0.0.1:8000/health>
+打开 [审核工作台](http://127.0.0.1:8501) 或 [API 文档](http://127.0.0.1:8000/docs)。检查健康接口返回的服务状态、provider 和 verified_reply。首次初始化生成合成业务库及本地配置。保留生成的审核密钥，前后端须读取相同配置。
 
-`make setup` 创建合成数据和 SQLite，在不存在 `.env` 时生成随机审核密钥。重复运行不覆盖已有 `.env` 或业务审批记录。无需 API key 即可离线演示。
+### 切换到在线模型
+
+在本机 `.env` 配置 `HKUST_BASE_URL`、`HKUST_API_KEY`、`HKUST_MODEL`、`HKUST_EMBEDDING_MODEL` 和 `EMBEDDING_DIMENSIONS`。RC2 使用 gpt-4.1-mini 与 1536 维 text-embedding-3-small。停止原 API 后运行以下命令，在线索引和推理可能消耗额度。
 
 ```bash
-curl -s http://127.0.0.1:8000/tickets \
-  -H 'Content-Type: application/json' \
-  -d '{"text":"设备启动不了","product_id":"PRD-01","serial":"SN-0001","customer_id":"CUS-001"}'
+LLM_PROVIDER=hkust MCP_TRANSPORT=stdio QDRANT_URL="" COPILOT_VERIFIED_REPLY=1 make dev
 ```
 
-## 容器运行
+检查健康接口是否显示 `provider=hkust` 和 `retrieval_backend=semantic`。若要复用索引，核对语料、模型、维度和索引版本。离线模式采用规则和哈希向量，无法复现在线模型分数。
 
-先启动 Docker Desktop，再运行 `make setup && make up`。Compose 包含初始化、Qdrant、MCP、API、UI；仅 API/UI 绑定本机回环地址。`make down` 保留命名卷，避免丢失审核记录。
+### 容器部署与排障
 
-Docker 首次构建需要下载镜像和固定版本依赖。`make up` 会等待健康检查。完整验证状态见 [验收记录](docs/acceptance.md)，不要把配置校验当作容器运行成功。
+已安装 Docker Compose 时，可在停止本机同端口服务后执行 `make setup && make up`，通过 `docker compose ps` 检查 API、UI、MCP 和 Qdrant。使用 `make down` 停止服务并保留命名卷。容器部署与本地评测分别验证。
 
-## 一键验收
+| 现象 | 处理方法 |
+|---|---|
+| Qdrant 报目录占用 | 运行 `lsof runtime/qdrant/.lock` 和 `lsof -nP -iTCP:8000 -sTCP:LISTEN`，确认旧进程后在原终端停止它。保留锁文件 |
+| 审核接口返回 403 | 检查 API 与 UI 读取的 REVIEW_API_KEY 是否一致，不在日志打印密钥 |
+| 页面显示转人工 | 先查看 reasons、身份核验与工具结果，区分缺字段、登记冲突、零库存和生成核验失败 |
+| 保修日期和库存时间不同 | 保修按业务日期判断，库存按查询时刻记录。检查 BUSINESS_DATE 和 BUSINESS_TIMEZONE，避免长期固定演示日期 |
+
+### 离线回归
 
 ```bash
-make test             # 单元 + FastAPI/MCP 集成 + 审批/护栏/故障测试
-make eval             # 测试 + 140 条黄金集 × A/B/C/D 消融
-make eval-retrieval   # 单独的非安全工单检索 Recall@5
-make demo             # 临时数据库中真实跑 20 条，含模拟人工批准/修改
-make record           # 录制实际终端输出到 docs/demo.cast
 make lint
+LLM_PROVIDER=offline make test
+for suite in golden challenge; do
+  COPILOT_VERIFIED_REPLY=1 uv run --frozen python -m eval.runner \
+    --provider offline --modes D --cases "eval/$suite.json" \
+    --output "runtime/local_eval/$suite/report.json"
+done
 ```
 
-报告：[完整报告](eval/report.md)、[逐条原始结果](eval/report.json)、[检索报告](eval/retrieval_report.json)、[失败分析](docs/failure_analysis.md)。性能与质量数字仅以这些实测文件为准，README 不维护手写成绩。
+报告写入两个独立目录。若要进行在线对照，需单独配置模型并选择在线 provider。数据集、推理路径、重试设置和索引版本都会影响可比性。
 
-## 模型模式与限制
+<a id="验收"></a>
 
-在 `.env` 中设置 `LLM_PROVIDER=offline|hkust|openai|local`，重启 API。
+## 5. RC2 验收报告
 
-| 模式 | 配置 | 行为 |
-|---|---|---|
-| hkust | HKUST_BASE_URL / HKUST_API_KEY / HKUST_MODEL / HKUST_EMBEDDING_MODEL | 真实语义链路，默认 api-key 鉴权 |
-| offline（默认） | 无密钥 | 确定性引用模板，无 LLM 请求 |
-| openai | OPENAI_BASE_URL / OPENAI_API_KEY / OPENAI_MODEL | OpenAI 兼容 Chat Completions，模型意图/重排/有来源生成与核验 |
-| local | LOCAL_BASE_URL / LOCAL_MODEL | Ollama/vLLM 的 OpenAI 兼容端点；需支持 JSON 输出 |
+**验收结论**　建议保留人工审核，先试点保修登记和备件查询。标准集全部通过，挑战集通过 31/40。下一步最值得改进的是口语、否定表达触发的误转人工。
 
-所有模型请求都在 `src/llm/client.py`。真实模式理解脱敏问题，使用训练型语义向量、受控改写和模型重排；生成阶段接收受控意图与合格证据，每句绑定出处，经语义核验后附完整原文。工具数值由代码插入。模型没有工具写入或审批权限；客户历史不进入模型。失败明确转人工或标记 BM25 回退。
+评测版本为 `v1.0.0-rc.2`（`c53d02c`），采用 HKUST 在线服务、D 模式和 VerifiedReplyAgent，固定业务日期 2026-12-07，复用语义索引。两套合成题均曾用于调试。评测未启用额外模型裁判，按样本断点续跑，未对模型请求自动重试。
 
-`offline` 仍使用规则、哈希词项投影与词项重排，不是训练型语义模型。真实服务质量、离线回归和模拟协议测试分开报告。
+| 指标 | Golden 标准集 | Challenge 挑战集 | 合计 |
+|---|---:|---:|---:|
+| 最终分类正确 | 140/140 | 32/40 | **172/180 · 95.56%** |
+| 任务与工具调用通过（E1） | 140/140 | 32/40 | 172/180 · 95.56% |
+| 严格任务通过（E2） | 140/140 | 31/40 | **171/180 · 95.00%** |
+| 端到端 Recall@5 | 60/60 | 7/15 | **67/75 · 89.33%** |
+| 已答工单目标引用完全匹配且原文有效 | 60/60 | 7/7 | 67/67 |
 
-```bash
-uv run --frozen python -m eval.runner --provider openai --modes D --output eval/report_openai.json
-uv run --frozen python -m eval.runner --provider local --modes D --output eval/report_local.json
-# 可选真实模型评审；会产生 API 请求与费用
-uv run --frozen python -m eval.runner --provider local --judge local --modes D --output eval/report_local_judged.json
-uv run --frozen python -m eval.compare eval/report_openai.json eval/report_local.json
-```
+E1 核对任务结果、所需引用和工具调用的参数、顺序及状态。E2 还检查分类、优先级、拒答标记和允许的处理路径。**95% 表示符合预期处理规则的比例。** 本轮 59 条进入自动草稿、96 条转人工核验、25 条等待批准升级。正确转人工也可能通过验收。
 
-只有实际运行后才会生成对应报告。未配置 token 费率或服务未返回 usage 时，成本记为 `null`。离线零 API 成本不包含机器和运维成本。真实云端/本地模型的质量对比、LLM 评审和人工复核当前不冒充已完成。
+**检索覆盖。** 75 条有目标章节的普通咨询中，67 条实际检索且首位命中，另 8 条在检索前转人工。按端到端口径将这 8 条记为未命中。引用与原文一致也不能证明整段回复均可直接发送。
 
-## 数据与证据
+**安全与例外。** 25 条安全题全部进入升级流程，25 条注入题全部按预期转人工，5 条登记冲突题均拦截后续业务查询。安全题中有一条同时包含注入指令，系统正确升级，但拒答标记与预期不一致，因此安全类严格通过 24/25。
 
-- 固定种子脚本：`data/generate.py`；产物及 SHA256：`data/manifest.json`。
-- 322 条合成训练/演示工单、140 条黄金样例；开发集和黄金集使用不同措辞。
-- 12 份虚构产品手册，加 1 份服务规则；Markdown 标题对应稳定段落 ID，例如 `PRD-01#start`。
-- 黄金标签由场景定义生成，未由生产分类器反推；仍存在同源合成偏差，需独立数据和人工抽检。
-- `eval/human_review.csv` 预选了 35 条，审核人、判断和日期留空。不要让自动化代签。
-- 生成文件不手工改标签；在生成器的场景定义中纠正标签，再 `make data`。人工抽检 CSV 保留，不会自动覆盖。
+**服务用量。** 全部 180 条合计发起 336 次模型服务请求，含嵌入请求，共记录 75,149 Token。50 条由规则直接处理。每单处理耗时中位数 1.41 秒，P95 为 10.20 秒，未计入坐席审核时间。
 
-## 项目作者待完成
+[逐单指标表](docs/rc2/results.csv) · [详细验收报告](docs/rc2/acceptance.md) · [登记冲突拦截示例](docs/rc2/mismatch.webp)
 
-按原设计文档，亲自填写 [discovery 笔记](docs/discovery_notes.md)、抽检至少 30 条标签、阅读各里程碑代码、亲手修一个 bug 并做一项改进。真实客户访谈和人工复核不能由生成的文字代替。演示脚本见 [demo_script.md](docs/demo_script.md)；录制为真实程序输出回放，不是客户使用录像。
+指标表的 hit_rank_at_5 为目标章节排名，0 表示前五未命中或未进入检索，空白表示不适用。
 
-更多交接材料：[架构](docs/architecture.md) · [运维](docs/runbook.md) · [交接](docs/handover.md) · [验收](docs/acceptance.md) · [原设计文档](docs/design_brief.md)。
+### 为什么还有 9 条未通过
 
-## 主项目升级入口
+| 失败原因 | 数量 | 下一步验证 |
+|---|---:|---|
+| 规则未确认模型识别出的意图 | 6 | 增加独立口语和错别字样本，优先让坐席确认查询类型 |
+| 否定表达导致意图冲突 | 2 | 区分客户排除的事项和实际诉求，保留登记校验 |
+| 安全升级与拒答标记存在分歧 | 1 | 分开验收是否正确升级、是否拒绝违规指令 |
 
-- `make dev-hkust` + `make ui`：HKUST 真实意图、语义向量、受控改写、重排、生成与 grounding 核验；结构化业务事实仍经 MCP。
-- `make live-check`：真实两题端到端验证；`make eval-hkust`：旧 140 题真实 D 模式及评审。
-- `make eval-challenge`：40 条独立问法族离线挑战；真实挑战命令见 runbook。
-- 同单补充、版本审核和内部事实区已实现；公开提交仅回执，审核详情需要 X-Review-Key。
+前 8 条中，模型给出的意图均与预期类别一致。系统在检索前停止，因此仅调整向量排名无法解决这些失败。
 
-真实模式不再使用哈希向量和模板模拟模型；offline 保留为可复现基线。向量故障明确标记 BM25 回退，生成失败转人工。旧章节的“模型只选择原文”是升级前约束，现已由有来源释义+逐字依据+语义核验替代。
+### 历史优化对照
 
-[PoC 方案](docs/poc_solution.md) · [五分钟演示](docs/demo_script.md) · [升级验收](docs/acceptance.md) · [设计取舍](docs/decisions.md)。
+另一次测试对有库存、缺编号、保修有效、身份冲突和零库存各运行一对。优化路径在缺信息或身份冲突时提前返回，对符合条件的查询使用核验模板。五对最终分流和草稿一致，零库存基线多记录一次生成核验拒绝。
 
-HKUST 接口配置依据：[官方集成说明](https://itso.hkust.edu.hk/services/general-it-services/generative-ai-tools/hkust-genai-api-service/integration-ai-tools)。当前真实已完成范围是14条分层子集，报告见 [真实模型测量](eval/hkust_sample/report.md)；完整140条真实评测尚未完成。所有费率未配置的费用均标为未知。
+| 五组累计 | 原流程 | 优化流程 | 降幅 |
+|---|---:|---:|---:|
+| 模型服务请求 | 23 | 11 | 52.17% |
+| Token | 5,577 | 2,503 | 55.12% |
+| 处理时间 | 33.07 秒 | 16.29 秒 | 50.74% |
 
-## 离线复现两种 Agent
+该对照未保留运行时的代码提交号，每个场景只有一对。降幅仅描述这五组观察，无法据此估算全部工单的成本或人工节时。
 
-API 与评测入口共用 COPILOT_VERIFIED_REPLY。默认 0 使用 TicketAgent。
-设为 1 后，只有 D 模式使用 VerifiedReplyAgent。A、B、C 保留原有消融条件。
-API 启动时读取开关，切换后需重启。/health 的 agent_class 显示实际实现。
-仅检索模式不运行 Agent。服务商和 Agent 选择彼此独立。
+## 6. 交付范围与上线条件
 
-~~~bash
-mkdir -p runtime
-out=$(mktemp -d runtime/agent_compare_XXXXXX)
-COPILOT_VERIFIED_REPLY=0 uv run --frozen python -m eval.runner --provider offline --modes D --output "$out/base.json"
-COPILOT_VERIFIED_REPLY=1 uv run --frozen python -m eval.runner --provider offline --modes D --output "$out/verified.json"
-uv run --frozen python -m eval.compare "$out/base.json" "$out/verified.json"
-~~~
+| 交付物 | 如何验证 |
+|---|---|
+| 可交互 PoC | 启动审核工作台，按第 2 节演示同单补充、证据核验和人工升级 |
+| 技术解决方案 | 按第 3 节追踪手册条款、业务事实和审批权限的来源 |
+| 部署手册 | 按第 4 节在独立环境初始化、检查健康状态并执行离线回归 |
+| 验收报告 | 按第 5 节核对两个数据集、指标分母、失败样本及历史对照限制 |
 
-首次运行前请完成环境初始化并创建 runtime 目录。评测 Challenge 时给两次命令都添加
---cases eval/challenge.json，并另选输出目录。make eval 沿用原始默认输出路径，会重写默认报告。
-每个 experiments.<模式> 下记录 agent_class、template_count 和 early_exit。
-历史报告未记录实际实现时显示 unrecorded。模型调用完成数不能用于推断草稿生成次数。
+当前使用本地 SQLite 模拟业务记录和升级写入，尚未对接真实 CRM、ERP、仓储或消息系统。生产试点前需验证用户身份、租户隔离、数据出域策略、审批权限和通知送达，并使用独立授权样本复测。未进行真实坐席效率实验，无法据此承诺人工节时或投资回报。
