@@ -1,6 +1,6 @@
 # 交付验收记录
 
-验收日期：2026-12-07（Asia/Shanghai）。原始设计见 design_brief.md；所有数据为合成。
+验收日期：2026-12-07（Asia/Shanghai）。所有数据为合成。
 
 | 里程碑 | 实现计划与交付 | 实际验收状态 |
 |---|---|---|
@@ -39,15 +39,13 @@ exit 0
 
 ## 人工或外部条件待完成
 
-- 作者亲自填写 discovery_notes 并抽检至少 30 条（已提供 35 条清单）。
 - 配置真实模型端点与费率，运行云端/本地质量、延迟、成本和 LLM judge 对照。
-- 作者亲自修改代码、解释设计和记录一项改进。
 
 Docker 实际启动与浏览器验收结果在本文件后续记录，以上配置检查不是运行成功声明。
 
 ## 最终路径与浏览器验证
 
-最终目录：`/Users/rongchu/Projects/ticket-copilot`。在此目录执行 make test：34 passed, 1 warning；make lint：All checks passed；make eval-retrieval 成功。
+在项目根目录执行 make test：34 passed, 1 warning；make lint：All checks passed；make eval-retrieval 成功。
 
 已通过真实浏览器验证本机 API（临时端口 8008）与 Streamlit（8508）：API 已连接，普通故障生成 auto_draft，包含 PRD-01#start 与 tool:get_warranty 引用，审核页展示持久化工单、编辑框和审计入口。未替用户审批此浏览器产生的待审核工单。
 
